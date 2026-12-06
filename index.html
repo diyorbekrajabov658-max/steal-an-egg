@@ -114,7 +114,50 @@ if(nearest){if(nearest.base&&nearest.base!==myBase&&nearest.base.locked)return n
 const caseDefs=[{id:'daily',label:'🌞 Kunlik keys',price:0,rarity:0},{id:'c500',label:'🟩 500 pullik keys',price:500,rarity:1},{id:'c1000',label:'💎 1 000 pullik keys',price:1000,rarity:2},{id:'c1500',label:'🟣 1 500 pullik keys',price:1500,rarity:3},{id:'c5000',label:'🔥 5 000 pullik keys',price:5000,rarity:4},{id:'c10000',label:'🌈 10 000 pullik keys',price:10000,rarity:5},{id:'c20000',label:'👑 20 000 pullik keys',price:20000,rarity:6}];
 const collectedRarities=new Set();
 let secretKeyReady=false,secretKeyUsed=false;
-function refreshCases(){const host=document.getElementById('caseButtons');if(!host)return;host.innerHTML='';for(const c of caseDefs){let dailyUsed=false;if(c.id==='daily'){try{dailyUsed=localStorage.getItem('eggDailyCase')===new Date().toDateString();}catch(e){}}const b=document.createElement('button');b.textContent=c.label+' · '+(c.price===0?'BEPUL':'
+function refreshCases(){
+ const host=document.getElementById('caseButtons');if(!host)return;host.innerHTML='';
+ for(const c of caseDefs){
+  let dailyUsed=false;
+  if(c.id==='daily'){try{dailyUsed=localStorage.getItem('eggDailyCase')===new Date().toDateString();}catch(e){}}
+  const b=document.createElement('button');
+  b.textContent=c.label+' · '+(c.price===0?'BEPUL':'$'+c.price);
+  b.disabled=(c.id==='daily'&&dailyUsed)||cash<c.price||!!carrying;
+  b.onclick=()=>openCase(c);host.appendChild(b);
+ }
+ const sec=document.createElement('button');
+ sec.textContent='🌑 SECRET KEY · '+(secretKeyReady&&!secretKeyUsed?'TAYYOR':'YOPIQ');
+ sec.disabled=!secretKeyReady||secretKeyUsed||!!carrying;
+ sec.onclick=()=>openSecretKey();host.appendChild(sec);
+ document.getElementById('collection').textContent='Tuxumlar to‘plami: '+collectedRarities.size+'/7 '+(secretKeyReady?' · Secret Key ochildi!':'');
+}
+function registerEgg(r){
+ if(r<7)collectedRarities.add(r);
+ if(collectedRarities.size===7&&!secretKeyReady){secretKeyReady=true;notice('Ajoyib! Barcha 7 xil tuxumni yig‘ding. Secret Key sovg‘a qilindi!');}
+ refreshCases();
+}
+function giveCaseEgg(r){
+ const egg=spawnEgg(0,.5,r,1.05);egg.model.position.set(player.position.x,0,player.position.z-1.5);egg.taken=true;carrying=egg;registerEgg(r);hud();
+ notice(r===6?'DIVINE naqshli tuxum! Uni bazangga olib bor!':rarity[r][0]+' naqshli tuxum olindi! Bazangga olib bor.');
+}
+function openCase(c){
+ if(carrying)return notice('Avval qo‘lingdagi tuxumni bazaga joylashtir.');
+ if(c.id==='daily'){
+  try{if(localStorage.getItem('eggDailyCase')===new Date().toDateString())return notice('Kunlik keys bugun ishlatildi. Ertaga qayt!');localStorage.setItem('eggDailyCase',new Date().toDateString());}catch(e){}
+ }
+ if(cash<c.price)return notice('Pul yetarli emas!');
+ cash-=c.price;giveCaseEgg(c.rarity);hud();refreshCases();
+}
+function openSecretKey(){
+ if(!secretKeyReady||secretKeyUsed||carrying)return;
+ secretKeyUsed=true;
+ const egg=spawnEgg(0,.5,7,1.25);egg.model.position.set(player.position.x,0,player.position.z-1.5);egg.taken=true;carrying=egg;collectedRarities.add(7);hud();refreshCases();
+ notice('🌑 SECRET EGG! Maxsus qorong‘i naqshli tuxum olindi!');
+}
+function buyEgg(){
+ if(carrying)return notice('Avval qo‘lingdagi tuxumni joylashtir.');
+ if(cash<100)return notice('Pul yetarli emas!');
+ cash-=100;const egg=spawnEgg(0,.5,0,1);egg.model.position.set(player.position.x,0,player.position.z-2);egg.taken=true;carrying=egg;registerEgg(0);hud();refreshCases();notice('Common tuxum sotib olindi! Bazangga olib bor.');
+}
 function collectMoney(){let earned=0;for(const e of myBase.eggs)earned+=e.income*baseLevel;cash+=earned;hud();notice('Yig‘ilgan daromad: $'+earned);}
 function toggleLock(){locked=!locked;myBase.locked=locked;myBase.lockUntil=locked?Date.now()+30000:0;myBase.wallMat.color.setHex(locked?0xd93636:0x337ad1);myBase.gate.visible=locked;document.getElementById('lock').textContent=locked?'🔓 OCHISH':'🔒 BAZANI QULFLASH';document.getElementById('lock').classList.toggle('red',locked);notice(locked?'Baza 30 soniyaga qulflandi!':'Baza ochildi.');}
 function upgrade(){const cost=300*baseLevel;if(cash<cost)return notice('Upgrade uchun $'+cost+' kerak.');cash-=cost;baseLevel++;myBase.level=baseLevel;myBase.shell.scale.set(1+(baseLevel-1)*.08,1,1+(baseLevel-1)*.08);hud();notice('Baza '+baseLevel+'-darajaga ko‘tarildi!');}
