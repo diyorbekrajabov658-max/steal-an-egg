@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Egg Heist 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#101827;color:#fff;font:16px Arial}
+#game{display:block;width:100vw;height:100vh}
+#hud{position:fixed;inset:14px 14px auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.panel{background:#111c2ddd;border:1px solid #ffffff24;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0005}
+button{pointer-events:auto;border:0;border-radius:10px;padding:12px 16px;font-weight:700;background:#2688ff;color:white;cursor:pointer}
+button.locked{background:#dc3030}#help{position:fixed;bottom:14px;left:14px;max-width:330px;background:#111c2ddd;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5}
+#notice{position:fixed;top:82px;left:50%;transform:translateX(-50%);background:#111c2ddd;padding:9px 14px;border-radius:10px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="panel"><b>EGG HEIST 3D</b> · <span id="cash">💰 0</span></div><div class="panel">Tuxum: <span id="eggs">0</span></div><button id="lock">BAZANI QULFLASH</button></div>
+<div id="notice">WASD — yurish · E — tuxum olish</div>
+<div id="help">Maqsad: maydondagi tuxumga yaqinlashib E ni bosing. O‘z bazangizga olib boring. Baza devorida eshik o‘rniga kvadrat kirish joyi bor.</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8ed);scene.fog=new THREE.Fog(0x91c8ed,35,90);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,150);
+scene.add(new THREE.HemisphereLight(0xffffff,0x64734b,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-12,22,10);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x5caa58));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(100,50,0x4b8d49,0x70b66b);grid.position.y=.015;scene.add(grid);
+function cube(w,h,d,x,y,z,color){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+cube(1,.15,30,0,.08,-7,0x777d87);
+const baseGroup=new THREE.Group();scene.add(baseGroup);
+const wall=mat(0x3979c9), trim=mat(0xdce8f7);
+const bx=0,bz=9, bw=12,bd=10,wh=3;
+function wallBox(w,h,d,x,y,z,material=wall){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;baseGroup.add(o);return o}
+// Back wall and side walls. Front wall is split into two sections, leaving a square doorway.
+wallBox(bw,wh,.45,bx,wh/2,bz-bd/2);
+wallBox(.45,wh,bd,-bw/2+.22,wh/2,bz);
+wallBox(.45,wh,bd,bw/2-.22,wh/2,bz);
+const opening=3.2;
+wallBox((bw-opening)/2,wh,.45,-(bw+opening)/4,wh/2,bz+bd/2);
+wallBox((bw-opening)/2,wh,.45,(bw+opening)/4,wh/2,bz+bd/2);
+wallBox(opening,.35,.45,0,wh-.175,bz+bd/2);
+const floor=cube(bw,.18,bd,bx,.09,bz,0x9aa7b5);
+const sign=cube(3,.7,.18,0,3.65,bz-bd/2-.28,0x17365f);
+const signText=document.createElement('div');signText.textContent='MY BASE';signText.style.cssText='position:fixed;top:110px;left:50%;transform:translateX(-50%);font-weight:bold;pointer-events:none';document.body.append(signText);
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,5,10),mat(0x256ee8));body.position.y=1;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),mat(0xf0c49a));head.position.y=1.85;head.castShadow=true;player.add(head);
+const eggs=[];const eggColors=[0xf2d34e,0x70d6ff,0xd58cff,0xff8b68,0x8ce08d,0xf3f3f3];
+for(let i=0;i<6;i++){const e=new THREE.Mesh(new THREE.SphereGeometry(.48,.9===1?18:18,14),mat(eggColors[i],.3,.15));e.scale.set(.72,1,.72);e.position.set(-10+i*4,.55,-2);e.castShadow=true;scene.add(e);eggs.push({mesh:e,taken:false});}
+let locked=false,count=0,cash=0;
+const lockBtn=document.querySelector('#lock');
+lockBtn.onclick=()=>{locked=!locked;lockBtn.textContent=locked?'BAZA QULFLANGAN':'BAZANI QULFLASH';lockBtn.classList.toggle('locked',locked);wall.color.setHex(locked?0xd83232:0x3979c9);trim.color.setHex(locked?0xffb5b5:0xdce8f7);document.querySelector('#notice').textContent=locked?'Baza qulflandi — devorlar qizil!':'Baza ochiq';};
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')pickup();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let carrying=null;
+function pickup(){if(carrying){if(Math.abs(player.position.x)<bw/2&&Math.abs(player.position.z-bz)<bd/2){count++;cash+=25;document.querySelector('#eggs').textContent=count;document.querySelector('#cash').textContent='💰 '+cash;scene.remove(carrying);carrying=null;}return;}let nearest=null,dist=2.2;for(const e of eggs){if(e.taken)continue;const d=player.position.distanceTo(e.mesh.position);if(d<dist){dist=d;nearest=e;}}if(nearest){nearest.taken=true;carrying=nearest.mesh;document.querySelector('#notice').textContent='Tuxumni bazaga olib boring va E bosing';}}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const v=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));if(v.lengthSq())v.normalize();player.position.addScaledVector(v,dt*8);player.position.x=THREE.MathUtils.clamp(player.position.x,-24,24);player.position.z=THREE.MathUtils.clamp(player.position.z,-22,24);if(carrying){carrying.position.copy(player.position);carrying.position.y=2.5;}
+camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+10,player.position.z+14),.08);camera.lookAt(player.position.x,1,player.position.z);
+renderer.render(scene,camera);}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body></html>
