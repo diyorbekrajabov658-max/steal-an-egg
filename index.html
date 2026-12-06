@@ -2,67 +2,134 @@
 <html lang="uz">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Egg Heist 3D</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#101827;color:#fff;font:16px Arial}
-#game{display:block;width:100vw;height:100vh}
-#hud{position:fixed;inset:14px 14px auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
-.panel{background:#111c2ddd;border:1px solid #ffffff24;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0005}
-button{pointer-events:auto;border:0;border-radius:10px;padding:12px 16px;font-weight:700;background:#2688ff;color:white;cursor:pointer}
-button.locked{background:#dc3030}#help{position:fixed;bottom:14px;left:14px;max-width:330px;background:#111c2ddd;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5}
-#notice{position:fixed;top:82px;left:50%;transform:translateX(-50%);background:#111c2ddd;padding:9px 14px;border-radius:10px}
+:root{--glass:rgba(14,28,48,.88);--line:#ffffff25}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8fd0f5;color:#fff;font-family:Inter,system-ui,Arial}canvas{display:block;width:100%;height:100%;touch-action:none}
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:linear-gradient(#8ed5ff,#c8edff 55%,#75bd65);color:#15304b;font-weight:900;font-size:22px}#loading small{display:block;font-size:13px;font-weight:600;margin-top:9px;text-align:center}
+#hud{position:fixed;inset:12px 12px auto;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;pointer-events:none;z-index:5}.panel{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px 13px;box-shadow:0 5px 18px #10243b35;backdrop-filter:blur(8px);font-size:14px}.brand{font-weight:950;letter-spacing:.5px}.stat{font-weight:850;color:#ffe27b}#actions{position:fixed;right:12px;top:88px;display:grid;gap:8px;z-index:6}button{border:0;border-radius:12px;padding:11px 14px;color:white;background:#2687ed;font-weight:850;box-shadow:0 4px 0 #14539a;cursor:pointer}button:active{transform:translateY(2px);box-shadow:0 2px 0 #14539a}button.red{background:#df4141;box-shadow:0 4px 0 #922727}button.gold{background:#e6a827;box-shadow:0 4px 0 #9a6814}#notice{position:fixed;top:82px;left:50%;transform:translateX(-50%);z-index:5;background:var(--glass);padding:9px 14px;border-radius:12px;max-width:80vw;text-align:center;font-size:13px}#help{position:fixed;left:12px;bottom:12px;z-index:5;max-width:330px;font-size:12px;line-height:1.5}.mobile{display:none;position:fixed;bottom:18px;z-index:8;touch-action:none}.stick{left:18px;width:116px;height:116px;border-radius:50%;background:#10243b55;border:2px solid #ffffff70}.nub{position:absolute;width:48px;height:48px;left:32px;top:32px;border-radius:50%;background:#ffffffb8}.jump{right:20px;bottom:28px;width:66px;height:66px;border-radius:50%;background:#e6a827}.act{right:98px;bottom:28px;width:66px;height:66px;border-radius:50%;background:#2687ed}#leader{position:fixed;right:12px;bottom:12px;z-index:5;min-width:145px}#leader b{display:block;margin-bottom:4px}#crosshair{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000;pointer-events:none}
+@media(max-width:700px){.mobile{display:block}#help{display:none}#actions{top:auto;right:12px;bottom:112px}#notice{top:95px}.panel{font-size:12px;padding:8px 10px}}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="hud"><div class="panel"><b>EGG HEIST 3D</b> · <span id="cash">💰 0</span></div><div class="panel">Tuxum: <span id="eggs">0</span></div><button id="lock">BAZANI QULFLASH</button></div>
-<div id="notice">WASD — yurish · E — tuxum olish</div>
-<div id="help">Maqsad: maydondagi tuxumga yaqinlashib E ni bosing. O‘z bazangizga olib boring. Baza devorida eshik o‘rniga kvadrat kirish joyi bor.</div>
+<div id="loading">🥚 EGG HEIST 3D<small id="loadmsg">3D dunyo yuklanmoqda...</small></div>
+<div id="hud"><div class="panel brand">🥚 EGG HEIST</div><div class="panel">💰 <span class="stat" id="cash">250</span></div><div class="panel">Tuxum: <span class="stat" id="eggcount">0</span></div><div class="panel">Rebirth: <span class="stat" id="rebirth">0</span></div></div>
+<div id="notice">WASD yurish · E olish/qo‘yish · SPACE sakrash</div>
+<div id="actions"><button id="buy">🥚 TUXUM OLISH · 100</button><button id="lock">🔒 BAZANI QULFLASH</button><button id="upgrade" class="gold">⬆ BAZANI YAXSHILASH · 300</button><button id="rebirthBtn" class="gold">♻ REBIRTH · 2500</button></div>
+<div id="help" class="panel">WASD — yurish · Shift — yugurish · Space — sakrash · E — tuxumni olish yoki joylash · Q — pul yig‘ish. Boshqa bazadagi tuxumni faqat baza ochiq bo‘lsa olishing mumkin.</div>
+<div id="leader" class="panel"><b>🏆 REYTING</b><div>1. Sen — <span id="score">250</span></div><div>2. NPC — 120</div><div>3. NPC — 80</div></div>
+<div id="stick" class="mobile stick"><div id="nub" class="nub"></div></div><button id="jump" class="mobile jump">↑</button><button id="touchE" class="mobile act">E</button>
+<div id="crosshair"></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const canvas=document.querySelector('#game');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8ed);scene.fog=new THREE.Fog(0x91c8ed,35,90);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,150);
-scene.add(new THREE.HemisphereLight(0xffffff,0x64734b,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-12,22,10);sun.castShadow=true;scene.add(sun);
+const loading=document.getElementById('loading'),loadmsg=document.getElementById('loadmsg');
+try{
+const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+const canvas=document.createElement('canvas');document.body.insertBefore(canvas,document.body.firstChild);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91d4ff);scene.fog=new THREE.Fog(0x91d4ff,65,145);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,220);
+scene.add(new THREE.HemisphereLight(0xe9f8ff,0x617c45,2.15));
+const sun=new THREE.DirectionalLight(0xfff1cf,2.6);sun.position.set(-32,55,24);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;sun.shadow.bias=-.00025;scene.add(sun);
 const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x5caa58));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(100,50,0x4b8d49,0x70b66b);grid.position.y=.015;scene.add(grid);
-function cube(w,h,d,x,y,z,color){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-cube(1,.15,30,0,.08,-7,0x777d87);
-const baseGroup=new THREE.Group();scene.add(baseGroup);
-const wall=mat(0x3979c9), trim=mat(0xdce8f7);
-const bx=0,bz=9, bw=12,bd=10,wh=3;
-function wallBox(w,h,d,x,y,z,material=wall){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;baseGroup.add(o);return o}
-// Back wall and side walls. Front wall is split into two sections, leaving a square doorway.
-wallBox(bw,wh,.45,bx,wh/2,bz-bd/2);
-wallBox(.45,wh,bd,-bw/2+.22,wh/2,bz);
-wallBox(.45,wh,bd,bw/2-.22,wh/2,bz);
-const opening=3.2;
-wallBox((bw-opening)/2,wh,.45,-(bw+opening)/4,wh/2,bz+bd/2);
-wallBox((bw-opening)/2,wh,.45,(bw+opening)/4,wh/2,bz+bd/2);
-wallBox(opening,.35,.45,0,wh-.175,bz+bd/2);
-const floor=cube(bw,.18,bd,bx,.09,bz,0x9aa7b5);
-const sign=cube(3,.7,.18,0,3.65,bz-bd/2-.28,0x17365f);
-const signText=document.createElement('div');signText.textContent='MY BASE';signText.style.cssText='position:fixed;top:110px;left:50%;transform:translateX(-50%);font-weight:bold;pointer-events:none';document.body.append(signText);
-const player=new THREE.Group();scene.add(player);
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,5,10),mat(0x256ee8));body.position.y=1;body.castShadow=true;player.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),mat(0xf0c49a));head.position.y=1.85;head.castShadow=true;player.add(head);
-const eggs=[];const eggColors=[0xf2d34e,0x70d6ff,0xd58cff,0xff8b68,0x8ce08d,0xf3f3f3];
-for(let i=0;i<6;i++){const e=new THREE.Mesh(new THREE.SphereGeometry(.48,.9===1?18:18,14),mat(eggColors[i],.3,.15));e.scale.set(.72,1,.72);e.position.set(-10+i*4,.55,-2);e.castShadow=true;scene.add(e);eggs.push({mesh:e,taken:false});}
-let locked=false,count=0,cash=0;
-const lockBtn=document.querySelector('#lock');
-lockBtn.onclick=()=>{locked=!locked;lockBtn.textContent=locked?'BAZA QULFLANGAN':'BAZANI QULFLASH';lockBtn.classList.toggle('locked',locked);wall.color.setHex(locked?0xd83232:0x3979c9);trim.color.setHex(locked?0xffb5b5:0xdce8f7);document.querySelector('#notice').textContent=locked?'Baza qulflandi — devorlar qizil!':'Baza ochiq';};
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')pickup();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let carrying=null;
-function pickup(){if(carrying){if(Math.abs(player.position.x)<bw/2&&Math.abs(player.position.z-bz)<bd/2){count++;cash+=25;document.querySelector('#eggs').textContent=count;document.querySelector('#cash').textContent='💰 '+cash;scene.remove(carrying);carrying=null;}return;}let nearest=null,dist=2.2;for(const e of eggs){if(e.taken)continue;const d=player.position.distanceTo(e.mesh.position);if(d<dist){dist=d;nearest=e;}}if(nearest){nearest.taken=true;carrying=nearest.mesh;document.querySelector('#notice').textContent='Tuxumni bazaga olib boring va E bosing';}}
-const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);const v=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));if(v.lengthSq())v.normalize();player.position.addScaledVector(v,dt*8);player.position.x=THREE.MathUtils.clamp(player.position.x,-24,24);player.position.z=THREE.MathUtils.clamp(player.position.z,-22,24);if(carrying){carrying.position.copy(player.position);carrying.position.y=2.5;}
-camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+10,player.position.z+14),.08);camera.lookAt(player.position.x,1,player.position.z);
+const M={grass:mat(0x65b957),road:mat(0x343e4b),line:mat(0xf5f0d8),curb:mat(0xc9cdd0),wood:mat(0x956039),leaf:mat(0x32964c),leaf2:mat(0x55b75b),skin:mat(0xe9b68d),hair:mat(0x38251c),white:mat(0xffffff),black:mat(0x17202a),blue:mat(0x2879df),red:mat(0xd94b48),gold:mat(0xf6c544,.28,.25),glass:mat(0x8bd6ec,.18,.2)};
+function mesh(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function box(w,h,d,x,y,z,m,parent=scene){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,parent)}
+function sphere(r,x,y,z,m,parent=scene){return mesh(new THREE.SphereGeometry(r,20,16),m,x,y,z,parent)}
+function cylinder(rt,rb,h,x,y,z,m,parent=scene){return mesh(new THREE.CylinderGeometry(rt,rb,h,16),m,x,y,z,parent)}
+// Terrain, hills and raised park edges
+box(150,.8,150,0,-.48,0,M.grass);
+for(let i=0;i<16;i++){const x=-65+(i%8)*19,z=-55+Math.floor(i/8)*105;const hill=sphere(1,x,0,z,mat(i%2?0x77bd5a:0x80c969));hill.scale.set(8,2.1,10);}
+for(let x=-65;x<=65;x+=5){box(.24,.22,.5,x,.12,-18,M.curb);box(.24,.22,.5,x,.12,18,M.curb);}
+box(10,.18,120,0,.05,0,M.road);box(5,.2,120,-14,.06,0,M.road);box(5,.2,120,14,.06,0,M.road);
+for(let z=-57;z<60;z+=7){box(.22,.025,3,0,.17,z,M.line);for(const x of [-14,14])for(let i=-1;i<=1;i++)box(.22,.025,3,x+i*1.25,.18,z,M.line);}
+function tree(x,z,s=1){const g=new THREE.Group();scene.add(g);cylinder(.22*s,.34*s,2.3*s,x,1.15*s,z,M.wood,g);for(let j=0;j<3;j++){const l=sphere((1.05-j*.13)*s,x,2.25*s+j*.68*s,z, j===1?M.leaf2:M.leaf,g);l.scale.set(1,1.05,1);}return g}
+for(let z=-52;z<=52;z+=13){tree(-27,z,1.15);tree(27,z,1.15);tree(-58,z,.85);tree(58,z,.85);}
+function lamp(x,z){cylinder(.09,.13,4,x,2,z,M.black);box(.75,.35,.65,x,4.1,z,mat(0xffe9a2,.25));}
+for(let z=-48;z<=48;z+=16){lamp(-9,z);lamp(9,z);}
+function bench(x,z){box(2,.18,.65,x,.65,z,M.wood);for(const dx of [-.7,.7])box(.15,.65,.15,x+dx,.32,z,M.black);box(2,.18,.15,x,1.15,z+.27,M.wood);}
+for(let z=-36;z<=36;z+=24){bench(-11,z);bench(11,z);}
+function roadCross(x,z){for(let i=0;i<7;i++)box(.75,.035,3,x-2.7+i*.9,.19,z,M.line);}
+roadCross(0,-20);roadCross(0,20);
+// Detailed human-like avatar from articulated shapes
+function makePerson(shirt=0x2879df,pants=0x26374c,skin=0xe9b68d,hair=0x38251c){
+ const root=new THREE.Group(), torso=new THREE.Group();root.add(torso);
+ const sm=mat(skin),hm=mat(hair),shirtM=mat(shirt),pantsM=mat(pants);
+ const chest=mesh(new THREE.CapsuleGeometry(.43,.58,5,12),shirtM,0,1.43,0,torso);chest.scale.set(1,1,.65);
+ cylinder(.15,.17,.25,0,1.94,0,sm,torso);
+ const head=new THREE.Group();head.position.set(0,2.27,0);torso.add(head);
+ const face=sphere(.37,0,0,0,sm,head);face.scale.set(.88,1.05,.85);
+ const haircap=sphere(.385,0,.16,-.015,hm,head);haircap.scale.set(.92,.62,.9);
+ for(const x of [-.14,.14]){sphere(.055,x,.035,.315,M.white,head);sphere(.027,x,.035,.362,M.black,head);box(.12,.035,.025,x,.13,.34,hm,head);}
+ const nose=mesh(new THREE.ConeGeometry(.075,.16,8),sm,0,-.04,.34,head);nose.rotation.x=Math.PI/2;
+ const mouth=box(.13,.025,.025,0,-.18,.33,mat(0x783b38),head);
+ for(const x of [-.36,.36])sphere(.09,x,-.015,0,sm,head);
+ const arms=[],legs=[];
+ for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.52,1.7,0);torso.add(arm);cylinder(.14,.12,.68,0,-.31,0,shirtM,arm);sphere(.13,0,-.69,0,sm,arm);for(let f=0;f<4;f++)cylinder(.025,.025,.13,(f-1.5)*.045,-.78,.015,sm,arm);arms.push(arm);
+ const leg=new THREE.Group();leg.position.set(side*.22,.99,0);torso.add(leg);cylinder(.17,.15,.73,0,-.36,0,pantsM,leg);box(.28,.18,.46,0,-.78,.1,M.black,leg);legs.push(leg);}
+ root.userData={torso,head,arms,legs};return root;
+}
+const player=makePerson(0x2879df,0x26374c);scene.add(player);player.position.set(-40,0,-5);
+let cash=250,eggCount=0,rebirth=0,carrying=null,locked=false,lockTime=0,baseLevel=1,stun=0,velocityY=0;
+const cashEl=document.getElementById('cash'),eggEl=document.getElementById('eggcount');
+function hud(){cashEl.textContent=Math.floor(cash);eggEl.textContent=eggCount;document.getElementById('score').textContent=Math.floor(cash);document.getElementById('rebirth').textContent=rebirth;}
+const bases=[];
+const rarity=[['Common',0xb7c6d1,100,4],['Uncommon',0x65d58b,180,8],['Rare',0x55aaff,300,15],['Epic',0xb36cff,500,25],['Legendary',0xffa52f,800,45],['Mythic',0xff4f85,1200,75],['Divine',0xffdc45,2000,130],['Secret',0x32234f,3000,220]];
+function makeBase(x,z,owner=false){const group=new THREE.Group();scene.add(group);const w=15,d=13,h=3.2;const wallMat=mat(owner?0x337ad1:0x4f8aab);box(w,.35,d,x,.18,z,mat(0x9aa7b5),group); // corrected parent positions are local below
+ // use local components in a child group
+ const shell=new THREE.Group();shell.position.set(x,0,z);scene.add(shell);group.remove(group.children[0]);
+ const add=(a,b,c,px,py,pz,m)=>box(a,b,c,px,py,pz,m,shell);
+ add(w,h,.42,0,h/2,-d/2,wallMat);add(.42,h,d,-w/2,h/2,0,wallMat);add(.42,h,d,w/2,h/2,0,wallMat);
+ add(5.3,h,.42,-4.85,h/2,d/2,wallMat);add(5.3,h,.42,4.85,h/2,d/2,wallMat);add(4.4,.35,.42,0,h-.17,d/2,wallMat);
+ for(let side of [-1,1])for(let i=0;i<6;i++){const fx=side*7.5;add(.09,.65,.09,fx,.55,-5.7+i*2.2,M.gold);}
+ const plat=add(12,.3,3,0,.45,-3.8,mat(0x667b91));
+ const sign=add(4,.8,.22,0,3.5,-6.7,mat(owner?0x173c77:0x275c65));
+ const display=[];
+ for(let row=0;row<2;row++)for(let i=0;i<4;i++){const px=-4.5+i*3, pz=-2+row*4;add(2.25,.35,2.1,px,.7,pz,mat(0x6e8395));display.push({x:px,z:pz,mesh:null,egg:null});}
+ const gate=add(4.1,2.8,.25,0,1.45,d/2,mat(0x75a8cf,.4,.25));gate.visible=false;
+ const money=add(2.5,.25,1.6,0,.5,4.6,mat(0x2a9b67));
+ const base={x,z,shell,wallMat,display,owner,gate,money,eggs:[],locked:false,lockUntil:0,level:1};bases.push(base);return base;}
+const myBase=makeBase(-40,-5,true);player.position.set(myBase.x,0,myBase.z+4);
+const npcBases=[makeBase(-40,18),makeBase(40,-5),makeBase(40,18)];
+function eggModel(color,size=1,glow=false){const g=new THREE.Group();const em=mat(color,.25,.12);const e=mesh(new THREE.SphereGeometry(.57,24,18),em,0,.68,0,g);e.scale.set(.78,1.15,.78);const ring=mesh(new THREE.TorusGeometry(.48,.045,8,28),mat(glow?0xffe58b:0xe9edf1,.3,.4),0,.18,0,g);ring.rotation.x=Math.PI/2;const spots=mat(0xffffff,.25);for(let i=0;i<5;i++){const a=i*1.256; sphere(.055,Math.cos(a)*.37,.7+Math.sin(a)*.45,.28,spots,g);}g.scale.setScalar(size);if(glow){const light=new THREE.PointLight(color,1.2,5);light.position.y=1;g.add(light);}return g;}
+const worldEggs=[];
+function spawnEgg(x,z,rarityIndex=0,size=1,base=null,slot=null){const r=rarity[rarityIndex],model=eggModel(r[1],size,rarityIndex>=6);model.position.set(x,0,z);scene.add(model);const data={model,rarityIndex,size,price:r[2],income:r[3],base,slot,taken:false};worldEggs.push(data);return data;}
+for(let i=0;i<8;i++){const x=-7+i*2;const p=box(1.55,.3,2,x,.35,-2,mat(0x71879a));const egg=spawnEgg(x,.0-2,i, i===7?1.2:1);egg.model.position.y=.5;}
+const shop= new THREE.Group();scene.add(shop);box(13,1,7,0,.5,-43,mat(0x6d9cbd),shop);box(13,5,.5,0,3,-46.25,mat(0x2474a9),shop);box(14,.45,8,0,5.7,-43,mat(0xe7f4ff),shop);box(4,1,.3,0,4.1,-46,mat(0xffd35b),shop);
+for(let i=0;i<8;i++){const x=-5+i*1.4;box(1,.25,3,x,1.15,-40,mat(0x34485b),shop);const e=eggModel(rarity[i][1],.7,i>=6);e.position.set(x,1.35,-40);shop.add(e);}
+const conveyor=box(4,.4,18,0,.7,-31,mat(0x46515e));for(let i=0;i<6;i++)cylinder(.25,.25,.4,-2,.65,-38+i*2,mat(0x222b35)).rotation.z=Math.PI/2;
+const signText=box(6,1,.25,0,4.2,-46,mat(0xffc943)); 
+// Base displays, starting with one starter egg each
+for(const b of bases){const slot=b.display[0];const egg=spawnEgg(b.x+slot.x,b.z+slot.z,0,.75,b,slot);egg.model.position.y=.9;slot.egg=egg;b.eggs.push(egg);}
+function putInBase(egg,b){const slot=b.display.find(s=>!s.egg);if(!slot)return false;egg.base=b;egg.slot=slot;slot.egg=egg;egg.taken=false;egg.model.position.set(b.x+slot.x,.9,b.z+slot.z);b.eggs.push(egg);return true;}
+function makeTung(){const root=new THREE.Group();scene.add(root);const wood=mat(0x9a6337),dark=mat(0x57351f);const body=mesh(new THREE.CapsuleGeometry(.48,.95,5,12),wood,0,1.35,0,root);body.scale.set(.8,1.1,.8);const head=sphere(.38,0,2.25,0,wood,root);for(let x of [-.14,.14]){sphere(.06,x,2.3,.32,M.white,root);sphere(.03,x,2.3,.37,M.black,root);}box(.18,.05,.04,0,2.08,.34,dark,root);for(let s of [-1,1]){cylinder(.13,.1,.7,s*.53,1.25,0,wood,root);cylinder(.17,.14,.9,s*.22,.48,0,dark,root);}const bat=cylinder(.13,.17,2.2,.85,1.4,.2,dark,root);bat.rotation.z=-.4;root.userData.bat=bat;return root;}
+const tung=makeTung();tung.position.set(0,0,-25);let tungCooldown=0;
+const keys={};let moveX=0,moveZ=0,jumpPressed=false;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='q')collectMoney();if(e.code==='Space')jumpPressed=true;});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.code==='Space')jumpPressed=false;});
+function notice(t){const n=document.getElementById('notice');n.textContent=t;}
+function interact(){if(stun>0)return notice('Tung Tung Sahur seni bir ozga to‘xtatdi!');if(carrying){const target=myBase;if(putInBase(carrying,target)){eggCount++;notice('Tuxum bazaga joylandi! Daromad ishlab chiqaradi.');carrying=null;hud();}else notice('Barcha tuxum platformalari band!');return;}
+let nearest=null,dist=3;for(const e of worldEggs){if(e.taken)continue;const d=Math.hypot(player.position.x-e.model.position.x,player.position.z-e.model.position.z);if(d<dist){dist=d;nearest=e;}}
+if(nearest){if(nearest.base&&nearest.base!==myBase&&nearest.base.locked)return notice('Bu baza qulflangan!');if(nearest.base&&nearest.base===myBase)return notice('Bu tuxum allaqachon seniki.');nearest.taken=true;if(nearest.slot)nearest.slot.egg=null;nearest.model.parent?.remove(nearest.model);scene.add(nearest.model);carrying=nearest;notice(nearest.rarityIndex>=6?'Maxsus tuxum olindi!':'Tuxum olindi. Bazangga olib bor!');return;}notice('Yaqin tuxum yo‘q. Do‘kondan sotib ol!');}
+function buyEgg(){if(carrying)return notice('Avval qo‘lingdagi tuxumni joylashtir.');if(cash<100)return notice('Pul yetarli emas!');cash-=100;const r=Math.random()<.01?7:Math.random()<.04?6:Math.floor(Math.random()*6);const egg=spawnEgg(0,.5,r,1);egg.model.position.set(player.position.x,0,player.position.z-2);egg.taken=true;carrying=egg;hud();notice(r>=6?'Juda omadli! Maxsus tuxum chiqdi!':'Tuxum sotib olindi! Bazangga olib bor.');}
+function collectMoney(){let earned=0;for(const e of myBase.eggs)earned+=e.income*baseLevel;cash+=earned;hud();notice('Yig‘ilgan daromad: $'+earned);}
+function toggleLock(){locked=!locked;myBase.locked=locked;myBase.lockUntil=locked?Date.now()+30000:0;myBase.wallMat.color.setHex(locked?0xd93636:0x337ad1);myBase.gate.visible=locked;document.getElementById('lock').textContent=locked?'🔓 OCHISH':'🔒 BAZANI QULFLASH';document.getElementById('lock').classList.toggle('red',locked);notice(locked?'Baza 30 soniyaga qulflandi!':'Baza ochildi.');}
+function upgrade(){const cost=300*baseLevel;if(cash<cost)return notice('Upgrade uchun $'+cost+' kerak.');cash-=cost;baseLevel++;myBase.level=baseLevel;myBase.shell.scale.set(1+(baseLevel-1)*.08,1,1+(baseLevel-1)*.08);hud();notice('Baza '+baseLevel+'-darajaga ko‘tarildi!');}
+function doRebirth(){if(cash<2500)return notice('Rebirth uchun $2500 kerak.');cash=0;rebirth++;baseLevel=1;myBase.eggs.forEach(e=>{if(e.slot)e.slot.egg=null;scene.remove(e.model)});myBase.eggs=[];eggCount=0;const sl=myBase.display[0],starter=spawnEgg(myBase.x+sl.x,myBase.z+sl.z,0,.75,myBase,sl);starter.model.position.y=.9;sl.egg=starter;myBase.eggs.push(starter);hud();notice('Rebirth bajarildi! Daromad ko‘paydi.');}
+document.getElementById('buy').onclick=buyEgg;document.getElementById('lock').onclick=toggleLock;document.getElementById('upgrade').onclick=upgrade;document.getElementById('rebirthBtn').onclick=doRebirth;document.getElementById('touchE').onclick=interact;document.getElementById('jump').onclick=()=>{if(player.position.y<.02)velocityY=8;};
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);updateStick(e);});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)updateStick(e);});stick.addEventListener('pointerup',()=>{stickId=null;moveX=moveZ=0;nub.style.transform='translate(0,0)';});function updateStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,len/42);moveX=dx/len*k;moveZ=dy/len*k;nub.style.transform='translate('+moveX*34+'px,'+moveZ*34+'px)';}
+const clock=new THREE.Clock();let walkT=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(locked&&Date.now()>myBase.lockUntil){locked=false;myBase.locked=false;myBase.gate.visible=false;myBase.wallMat.color.setHex(0x337ad1);document.getElementById('lock').textContent='🔒 BAZANI QULFLASH';document.getElementById('lock').classList.remove('red');}
+if(stun>0)stun-=dt;let dx=(keys.d?1:0)-(keys.a?1:0)+moveX,dz=(keys.s?1:0)-(keys.w?1:0)+moveZ;const len=Math.hypot(dx,dz);if(len>1){dx/=len;dz/=len;}const speed=(keys.shift?10:7);if(stun<=0){player.position.x+=dx*speed*dt;player.position.z+=dz*speed*dt;}player.position.x=THREE.MathUtils.clamp(player.position.x,-68,68);player.position.z=THREE.MathUtils.clamp(player.position.z,-62,62);
+if(jumpPressed&&player.position.y<.02){velocityY=8;jumpPressed=false;}velocityY-=19*dt;player.position.y=Math.max(0,player.position.y+velocityY*dt);if(player.position.y===0)velocityY=0;
+const moving=len>.08;walkT+=dt*(moving?10:2);const parts=player.userData;parts.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(walkT+i*Math.PI)*.55:0);parts.arms.forEach((a,i)=>a.rotation.x=moving?Math.sin(walkT+i*Math.PI+Math.PI)*.42:0);if(moving)player.rotation.y=Math.atan2(dx,dz);
+if(carrying){carrying.model.position.set(player.position.x,player.position.y+2.3,player.position.z+.4);}
+const targetX=player.position.x,targetZ=player.position.z+10;camera.position.lerp(new THREE.Vector3(targetX,player.position.y+9,targetZ),.1);camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
+tungCooldown-=dt;const tx=player.position.x-tung.position.x,tz=player.position.z-tung.position.z,td=Math.hypot(tx,tz);if(td<17){tung.position.x+=tx/Math.max(td,.01)*dt*2.3;tung.position.z+=tz/Math.max(td,.01)*dt*2.3;tung.rotation.y=Math.atan2(tx,tz);if(td<2.2&&tungCooldown<=0){stun=1.4;tungCooldown=3;tung.userData.bat.rotation.x=-1.1;notice('Tung Tung Sahur tegdi! Bir oz kut.');setTimeout(()=>tung.userData.bat.rotation.x=0,350);}}else{tung.position.x=Math.sin(clock.elapsedTime*.25)*12;tung.position.z=-25+Math.cos(clock.elapsedTime*.25)*5;}
+tung.userData.bat.rotation.z=-.4+Math.sin(clock.elapsedTime*2)*.12;
+for(const e of worldEggs){if(!e.taken&&e.rarityIndex>=6){e.model.rotation.y+=dt*.7;e.model.position.y=.12+Math.sin(clock.elapsedTime*2+e.model.position.x)*.08;}}
 renderer.render(scene,camera);}
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+camera.position.set(-40,9,9);camera.lookAt(-40,1,-5);hud();animate();loadmsg.textContent='Tayyor! O‘yin boshlandi.';loading.style.display='none';
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+}catch(err){console.error(err);loadmsg.textContent='3D yuklanmadi: internet/WebGL ni tekshiring.';loading.style.display='grid';}
 </script>
-</body></html>
+</body>
+</html>
